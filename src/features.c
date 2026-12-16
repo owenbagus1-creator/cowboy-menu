@@ -142,6 +142,7 @@ static void take_all_weapons(void);
 static void self_kill(void);
 static void clean_player(void);
 static void outfit_page(void);
+static void eyewear_page(void);
 static void custom_outfit_page(void);
 static void beard_page(void);
 static void equip_wittemore_blue(void);
@@ -619,6 +620,7 @@ static void outfit_page(void) {
   ui_action("The Wittemore (Low Honor)",  equip_wittemore_red);
   ui_submenu("Custom Clothing", custom_outfit_page);
   ui_submenu("Beard & Face Hair", beard_page);
+  ui_submenu("Eyewear", eyewear_page);
 }
 
 static int s_custom_idx[NOUTFIT_CATS];
@@ -632,6 +634,40 @@ static void wear_component(int ped, uint32_t hash, int category) {
 static void refresh_clothing(int ped) {
   nat_call(g_base, OFF__UPDATE_PED_VARIATION, (uint64_t[]){(uint32_t)ped, 0, 1, 1, 1, 0}, 6);
   nat_call(g_base, OFF__SET_ACTIVE_META_PED_COMPONENTS_UPDATED, (uint64_t[]){(uint32_t)ped, 0}, 2);
+}
+
+// eyewear: male multiplayer shop items (hashes from rdr2mods.com clothes db). untested on arthur.
+#define HASH_EYEWEAR 0x05E47CA6u
+#define NEYEWEAR 30
+static const uint32_t OF_EYEWEAR[NEYEWEAR] = {
+  0x111AFF82u, 0x14F06EA7u, 0x1A5EDE5Bu, 0x24FAF393u, 0x271E132Au, 0x2761A139u, 0x36451407u, 0x36749686u, 0x3766BB7Bu, 0x3BA1A0E0u, 0x3F5CC37Fu, 0x47AF47ACu, 0x4B6FDBCDu, 0x520C4B95u, 0x58B7F65Du, 0x5C35FD31u, 0x7513919Bu, 0x08953AC8u, 0x09A1DFEEu, 0x9B365DE0u, 0xA46C704Cu, 0xA66E9989u, 0xA8282DAEu, 0xB23041AEu, 0xB72097D4u, 0xB7DC3C64u, 0xBB0242B0u, 0xCC38E51Du, 0xCE89884Fu, 0xD36B8424u
+};
+static const char *const OF_EYEWEAR_N[NEYEWEAR] = {
+  "Eyewear 01", "Eyewear 02", "Eyewear 03", "Eyewear 04", "Eyewear 05", "Eyewear 06", "Eyewear 07", "Eyewear 08", "Eyewear 09", "Eyewear 10", "Eyewear 11", "Eyewear 12", "Eyewear 13", "Eyewear 14", "Eyewear 15", "Eyewear 16", "Eyewear 17", "Eyewear 18", "Eyewear 19", "Eyewear 20", "Eyewear 21", "Eyewear 22", "Eyewear 23", "Eyewear 24", "Eyewear 25", "Eyewear 26", "Eyewear 27", "Eyewear 28", "Eyewear 29", "Eyewear 30"
+};
+static int s_eyewear_idx;
+
+static void apply_eyewear(int id) {
+  (void)id;
+  int ped = cur_ped(); if (!ped) return;
+  nat_call(g_base, OFF__REFRESH_META_PED_SHOP_ITEMS, (uint64_t[]){(uint32_t)ped, 1}, 2);
+  wear_component(ped, OF_EYEWEAR[s_eyewear_idx], (int)HASH_EYEWEAR);
+  refresh_clothing(ped);
+  ui_notify("eyewear applied");
+}
+
+static void remove_eyewear(void) {
+  int ped = cur_ped(); if (!ped) return;
+  nat_call(g_base, OFF_REMOVE_SHOP_ITEM_FROM_PED_BY_CATEGORY,
+           (uint64_t[]){(uint32_t)ped, HASH_EYEWEAR, 0, 0}, 4);
+  refresh_clothing(ped);
+  ui_notify("eyewear removed");
+}
+
+static void eyewear_page(void) {
+  ui_title("Eyewear");
+  ui_scroll_opt_apply("Glasses", &s_eyewear_idx, OF_EYEWEAR_N, NEYEWEAR, apply_eyewear, 0);
+  ui_action("Remove Eyewear", remove_eyewear);
 }
 
 static void apply_custom_category(int id) {
