@@ -647,7 +647,6 @@ static const char *const OF_EYEWEAR_N[NEYEWEAR] = {
 };
 static int s_eyewear_idx;
 
-
 static void remove_eyewear(void) {
   int ped = cur_ped(); if (!ped) return;
   nat_call(g_base, OFF_REMOVE_SHOP_ITEM_FROM_PED_BY_CATEGORY,
