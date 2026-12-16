@@ -664,10 +664,16 @@ static void remove_eyewear(void) {
   ui_notify("eyewear removed");
 }
 
-static void eyewear_page(void) {
-  ui_title("Eyewear");
-  ui_scroll_opt_apply("Glasses", &s_eyewear_idx, OF_EYEWEAR_N, NEYEWEAR, apply_eyewear, 0);
-  ui_action("Remove Eyewear", remove_eyewear);
+static void apply_eyewear(int id) {
+  (void)id;
+  int ped = cur_ped(); if (!ped) return;
+  nat_call(g_base, OFF__REFRESH_META_PED_SHOP_ITEMS, (uint64_t[]){(uint32_t)ped, 1}, 2);
+  nat_call(g_base, OFF_REMOVE_SHOP_ITEM_FROM_PED_BY_CATEGORY,
+           (uint64_t[]){(uint32_t)ped, HASH_EYEWEAR, 0, 0}, 4);
+  nat_call(g_base, OFF__APPLY_SHOP_ITEM_TO_PED,
+           (uint64_t[]){(uint32_t)ped, OF_EYEWEAR[s_eyewear_idx], 1, 1, 0}, 5); // isMp = 1
+  refresh_clothing(ped);
+  ui_notify("eyewear applied");
 }
 
 static void apply_custom_category(int id) {
