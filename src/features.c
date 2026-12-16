@@ -647,14 +647,6 @@ static const char *const OF_EYEWEAR_N[NEYEWEAR] = {
 };
 static int s_eyewear_idx;
 
-static void apply_eyewear(int id) {
-  (void)id;
-  int ped = cur_ped(); if (!ped) return;
-  nat_call(g_base, OFF__REFRESH_META_PED_SHOP_ITEMS, (uint64_t[]){(uint32_t)ped, 1}, 2);
-  wear_component(ped, OF_EYEWEAR[s_eyewear_idx], (int)HASH_EYEWEAR);
-  refresh_clothing(ped);
-  ui_notify("eyewear applied");
-}
 
 static void remove_eyewear(void) {
   int ped = cur_ped(); if (!ped) return;
