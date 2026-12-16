@@ -284,6 +284,7 @@ static void horse_page(void) {
   ui_action("Bonding Level Max", bonding_max);
   ui_action("Upgrade Saddle & Tack", horse_shop);
 }
+
 // ---- per-frame apply ----
 
 void features_apply_all(uint64_t base) {
@@ -314,13 +315,12 @@ void features_apply_all(uint64_t base) {
     }
     nat_call(base, OFF_CLEAR_WANTED_SCORE, (uint64_t[]){(uint32_t)player}, 1);
   } else if (prev.never_wanted) {
-    nat_call(base, OFF_SET_MAX_WANTED_LEVEL, (uint64_t[]){6}, 1); // VERIFY default max
+    nat_call(base, OFF_SET_MAX_WANTED_LEVEL, (uint64_t[]){6}, 1);
     nat_call(base, OFF__SET_DISABLE_PLAYER_WANTED_LEVEL, (uint64_t[]){(uint32_t)player, 0}, 2);
     nat_call(base, OFF__SET_LAW_DISABLED, (uint64_t[]){0}, 1);
   }
 
-  // super run - move_rate_override is animation-only (did nothing). a forward impulse each frame
-  // while actually running is what speeds the player up. y=+20 is entity-local forward, flag 1 = impulse.
+  // super run
   if (g_feat.super_run && ped &&
       !(int)nat_call(base, OFF_IS_PED_RAGDOLL, (uint64_t[]){(uint32_t)ped}, 1) &&
       ((int)nat_call(base, OFF_IS_PED_RUNNING,   (uint64_t[]){(uint32_t)ped}, 1) ||
@@ -329,7 +329,7 @@ void features_apply_all(uint64_t base) {
       (uint64_t[]){(uint32_t)ped, 1, fu(0.0f), fu(20.0f), fu(0.0f), fu(0.0f), fu(0.0f), fu(0.0f),
                    1, 1, 1, 1, 0, 1}, 14);
   if (g_feat.super_swim) nat_call(base, OFF_SET_SWIM_MULTIPLIER_FOR_PLAYER, (uint64_t[]){(uint32_t)player, fu(1.49f)}, 2);
-  if (g_feat.super_jump) nat_call(base, OFF_SET_SUPER_JUMP_THIS_FRAME, (uint64_t[]){(uint32_t)player}, 1); // weak in rdr2
+  if (g_feat.super_jump) nat_call(base, OFF_SET_SUPER_JUMP_THIS_FRAME, (uint64_t[]){(uint32_t)player}, 1);
 
   // invisibility
   if (g_feat.invisible)       nat_call(base, OFF_SET_ENTITY_VISIBLE, (uint64_t[]){(uint32_t)ped, 0}, 2);
@@ -339,17 +339,15 @@ void features_apply_all(uint64_t base) {
   if (g_feat.slow_motion)     nat_call(base, OFF_SET_TIME_SCALE, (uint64_t[]){fu(0.3f)}, 1);
   else if (prev.slow_motion)  nat_call(base, OFF_SET_TIME_SCALE, (uint64_t[]){fu(1.0f)}, 1);
 
-  // unlimited deadeye - _MODIFY_INFINITE_TRAIL_VISION blocks drain on both deadeye and
-  // eagle eye like the engine's own cheat does. persist flag is on the player so it only
-  // needs an edge call; pin the core each frame so the gauge reads full.
+  // unlimited deadeye
   if (g_feat.unlimited_deadeye && ped) {
     if (s_deadeye_player >= 0 && s_deadeye_player != player)
-      nat_call(base, OFF__MODIFY_INFINITE_TRAIL_VISION, (uint64_t[]){(uint32_t)s_deadeye_player, 0}, 2); // release old player
+      nat_call(base, OFF__MODIFY_INFINITE_TRAIL_VISION, (uint64_t[]){(uint32_t)s_deadeye_player, 0}, 2);
     if (s_deadeye_player != player) {
       nat_call(base, OFF__MODIFY_INFINITE_TRAIL_VISION, (uint64_t[]){(uint32_t)player, 1}, 2);
       s_deadeye_player = player;
     }
-    nat_call(base, OFF__SET_ATTRIBUTE_CORE_VALUE, (uint64_t[]){(uint32_t)ped, 2, 100}, 3); // core 2 = deadeye
+    nat_call(base, OFF__SET_ATTRIBUTE_CORE_VALUE, (uint64_t[]){(uint32_t)ped, 2, 100}, 3);
   } else if (s_deadeye_player >= 0) {
     nat_call(base, OFF__MODIFY_INFINITE_TRAIL_VISION, (uint64_t[]){(uint32_t)s_deadeye_player, 0}, 2);
     s_deadeye_player = -1;
@@ -359,8 +357,7 @@ void features_apply_all(uint64_t base) {
   if (g_feat.player_ignore)     nat_call(base, OFF_SET_EVERYONE_IGNORE_PLAYER, (uint64_t[]){(uint32_t)player, 1}, 2);
   else if (prev.player_ignore)  nat_call(base, OFF_SET_EVERYONE_IGNORE_PLAYER, (uint64_t[]){(uint32_t)player, 0}, 2);
 
-  // infinite ammo - clip native stops reloads; reserve ammo is PER-WEAPON (hash arg), so loop
-  // over the weapon set. the old call passed weaponHash 0 which targets nothing, so reserve kept draining.
+  // infinite ammo
   if (g_feat.infinite_ammo && ped) {
     nat_call(base, OFF__SET_PED_INFINITE_AMMO_CLIP, (uint64_t[]){(uint32_t)ped, 1}, 2);
     for (unsigned i = 0; i < NWEAPONS; i++)
@@ -371,17 +368,17 @@ void features_apply_all(uint64_t base) {
       nat_call(base, OFF_SET_PED_INFINITE_AMMO, (uint64_t[]){(uint32_t)ped, 0, WEAPONS[i]}, 3);
   }
 
-  // one hit kill - damage modifier (simpler than looping instant-kill groups)
+  // one hit kill
   if (g_feat.one_hit_kill)      nat_call(base, OFF_SET_PLAYER_WEAPON_DAMAGE_MODIFIER, (uint64_t[]){(uint32_t)player, fu(1000.0f)}, 2);
   else if (prev.one_hit_kill)   nat_call(base, OFF_SET_PLAYER_WEAPON_DAMAGE_MODIFIER, (uint64_t[]){(uint32_t)player, fu(1.0f)}, 2);
 
-  // rapid fire - experimental, these likely only govern ai firing. VERIFY
+  // rapid fire
   if (g_feat.rapid_fire) {
     nat_call(base, OFF_SET_PED_SHOOT_RATE, (uint64_t[]){(uint32_t)ped, 1000}, 2);
     nat_call(base, OFF_SET_PED_FIRING_PATTERN, (uint64_t[]){(uint32_t)ped, FIRING_PATTERN_FULL_AUTO}, 2);
   }
 
-  // perfect accuracy - experimental, affects auto-aim/deadeye not manual aim. VERIFY
+  // perfect accuracy
   if (g_feat.perfect_accuracy) {
     nat_call(base, OFF__SET_PLAYER_TOTAL_ACCURACY_MODIFIER, (uint64_t[]){(uint32_t)player, fu(100.0f)}, 2);
     nat_call(base, OFF_SET_PED_ACCURACY, (uint64_t[]){(uint32_t)ped, 100}, 2);
@@ -389,7 +386,7 @@ void features_apply_all(uint64_t base) {
     nat_call(base, OFF__SET_PLAYER_TOTAL_ACCURACY_MODIFIER, (uint64_t[]){(uint32_t)player, fu(1.0f)}, 2);
   }
 
-  // explosive bullet - detonate at each NEW shot impact.
+  // explosive bullet
   {
     static float eb_lx, eb_ly, eb_lz; static int eb_primed;
     if (g_feat.explosive_bullet && ped) {
@@ -408,7 +405,7 @@ void features_apply_all(uint64_t base) {
     }
   }
 
-  // teleport gun - jump to each NEW shot impact.
+  // teleport gun
   {
     static float tg_lx, tg_ly, tg_lz; static int tg_primed;
     if (g_feat.teleport_gun && ped) {
@@ -427,7 +424,7 @@ void features_apply_all(uint64_t base) {
     }
   }
 
-  // ---- horse: resolve the mount, apply to it ----
+  // ---- horse ----
   int anyHorse = g_feat.horse_unlimited_stamina || g_feat.horse_god ||
                  g_feat.horse_invisible || g_feat.horse_super_run ||
                  prev.horse_god || prev.horse_invisible || prev.horse_unlimited_stamina;
@@ -442,7 +439,7 @@ void features_apply_all(uint64_t base) {
     if (!entity_exists(base, protectedHorse))
       protectedHorse = (int)nat_call(base, OFF__GET_SADDLE_HORSE_FOR_PLAYER, (uint64_t[]){(uint32_t)player}, 1);
   }
-    apply_ped_protection(base, &s_horse_protection, protectedHorse,
+  apply_ped_protection(base, &s_horse_protection, protectedHorse,
                        g_feat.horse_god, g_feat.horse_unlimited_stamina);
 
   if (mount) {
@@ -458,11 +455,14 @@ void features_apply_all(uint64_t base) {
                      1, 1, 1, 1, 0, 1}, 14);
   }
 
+  // freeze time
   if (g_feat.freeze_time && !prev.freeze_time) nat_call(base, OFF_PAUSE_CLOCK, (uint64_t[]){1, 0}, 2);
   else if (!g_feat.freeze_time && prev.freeze_time) nat_call(base, OFF_PAUSE_CLOCK, (uint64_t[]){0, 0}, 2);
 
   prev = g_feat;
 }
+
+// ---- one-shot actions ----
 
 static void give_one_weapon(int ped, uint32_t w, int ammo, int inHand) {
   nat_call(g_base, OFF_GIVE_WEAPON_TO_PED,
@@ -586,6 +586,8 @@ static void clean_player(void) {
   nat_call(g_base, OFF__SET_PED_DAMAGE_CLEANLINESS, (uint64_t[]){(uint32_t)ped, 2}, 2);
   ui_notify("player cleaned");
 }
+
+// outfit page
 static void outfit_page(void) {
   ui_title("Outfits");
   ui_action("The Wittemore (High Honor)", equip_wittemore_blue);
@@ -637,11 +639,23 @@ static void remove_eyewear(void) {
 static void apply_eyewear(int id) {
   (void)id;
   int ped = cur_ped(); if (!ped) return;
-  nat_call(g_base, OFF__REFRESH_META_PED_SHOP_ITEMS, (uint64_t[]){(uint32_t)ped, 1}, 2);
+  uint32_t glassHash = OF_EYEWEAR[s_eyewear_idx];
+
   nat_call(g_base, OFF_REMOVE_SHOP_ITEM_FROM_PED_BY_CATEGORY,
            (uint64_t[]){(uint32_t)ped, HASH_EYEWEAR, 0, 0}, 4);
+  nat_call(g_base, OFF_REMOVE_TAG_FROM_META_PED,
+           (uint64_t[]){(uint32_t)ped, HASH_EYEWEAR, 0}, 3);
+
+  nat_call(g_base, OFF__REFRESH_META_PED_SHOP_ITEMS, (uint64_t[]){(uint32_t)ped, 0}, 2);
+  nat_call(g_base, OFF__REFRESH_META_PED_SHOP_ITEMS, (uint64_t[]){(uint32_t)ped, 1}, 2);
+
   nat_call(g_base, OFF__APPLY_SHOP_ITEM_TO_PED,
-           (uint64_t[]){(uint32_t)ped, OF_EYEWEAR[s_eyewear_idx], 1, 1, 0}, 5);
+           (uint64_t[]){(uint32_t)ped, glassHash, 0, 0, 0}, 5);
+  nat_call(g_base, OFF__APPLY_SHOP_ITEM_TO_PED,
+           (uint64_t[]){(uint32_t)ped, glassHash, 0, 1, 0}, 5);
+  nat_call(g_base, OFF__APPLY_SHOP_ITEM_TO_PED,
+           (uint64_t[]){(uint32_t)ped, glassHash, 1, 1, 0}, 5);
+
   refresh_clothing(ped);
   ui_notify("eyewear applied");
 }
@@ -784,6 +798,7 @@ static void horse_shop(void) {
   ui_notify("tack applied");
 }
 
+// ---- money / weather / time ----
 static void money_page(void) {
   ui_title("Money");
   ui_scroll_opt("Amount", &s_money_idx, MONEY_LABELS, (int)NMONEY);
@@ -823,6 +838,7 @@ static void apply_time(void) {
   ui_notify("time set");
 }
 
+// ---- honour ----
 static int *global_slot(int index) {
   uint32_t block = (uint32_t)index >> GLOBAL_BLOCK_SHIFT;
   const volatile uint8_t *loaded = (const volatile uint8_t *)(uintptr_t)(g_base + OFF_GLOBAL_BLOCK_LOADED);
