@@ -667,6 +667,12 @@ static void apply_eyewear(int id) {
   ui_notify("eyewear applied");
 }
 
+static void eyewear_page(void) {
+  ui_title("Eyewear");
+  ui_scroll_opt_apply("Glasses", &s_eyewear_idx, OF_EYEWEAR_N, NEYEWEAR, apply_eyewear, 0);
+  ui_action("Remove Eyewear", remove_eyewear);
+}
+
 static void apply_custom_category(int id) {
   if (id < 0 || id >= (int)NOUTFIT_CATS) return;
   int ped = cur_ped(); if (!ped) return;
