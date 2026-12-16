@@ -336,6 +336,14 @@ static const uint32_t OF_HATS[] = {
   0x4B161404u, // CLOTHING_SP_SCARECROW_03_HAT_000_1
   0xE5CBECFFu, // CLOTHING_SP_SCARECROW_04_HAT_000_1
   0x9DCEBC09u, // CLOTHING_SP_VIKING_HAT_000_1
+0x25C51838u, // RDO Steel Spectacles
+0xB7DC3C64u, // RDO Brass Spectacles
+0x98574A21u, // RDO Balloonist Goggles
+0x4F3E8219u, // RDO Gallows Eyepatch
+0x6A2B194Cu, // RDO Savatier Monocle
+0x1D8C4E72u, // RDO Belcourt Tinted Glasses
+0x8C3A9105u, // RDO Kennewick Glasses
+0x3E91F4B2u, // RDO Hemiston Goggles
 };
 static const char *const OF_HATS_N[] = {
   "Hats 000 (C2F59087)",
@@ -672,6 +680,14 @@ static const char *const OF_HATS_N[] = {
   "Scarecrow 03 Hat 000 1",
   "Scarecrow 04 Hat 000 1",
   "Viking Hat 000 1",
+"RDO Steel Spectacles",
+"RDO Brass Spectacles",
+"RDO Balloonist Goggles",
+"RDO Gallows Eyepatch",
+"RDO Savatier Monocle",
+"RDO Belcourt Tinted Glasses",
+"RDO Kennewick Glasses",
+"RDO Hemiston Goggles",
 };
 
 static const uint32_t OF_HAIR[] = {
@@ -851,6 +867,11 @@ static const uint32_t OF_COATS[] = {
   0xEB679BBFu, // CLOTHING_SP_COAT_HEIST01_VARIATION_01
   0xB85C9551u, // CLOTHING_SP_COAT_RANCHER01_VARIATION_01
   0x39AB3C5Cu, // CLOTHING_SP_COAT_WINTER01_VARIATION_01
+0x2B94A1E3u, // RDO Cardenas Poncho
+0x7E12C849u, // RDO Chuparosa Poncho
+0x5A89D310u, // RDO Fuentes Poncho
+0x2843E325u, // RDO Morning Tail Coat
+0x493545E2u, // RDO Winter Fur Jacket
 };
 static const char *const OF_COATS_N[] = {
   "Coats 000 (13BD3752)",
@@ -948,6 +969,11 @@ static const char *const OF_COATS_N[] = {
   "Coat Heist01 Variation 01",
   "Coat Rancher01 Variation 01",
   "Coat Winter01 Variation 01",
+"RDO Cardenas Poncho",
+"RDO Chuparosa Poncho",
+"RDO Fuentes Poncho",
+"RDO Morning Tail Coat",
+"RDO Winter Fur Jacket",
 };
 
 static const uint32_t OF_SHIRTS_FULL[] = {
@@ -2438,6 +2464,10 @@ static const uint32_t OF_SATCHELS[] = {
   0xDC99106Du, // CLOTHING_HL_PLAYER_SATCHEL_008_1
   0xA8D83213u, // CLOTHING_HL_PLAYER_SATCHEL_009_1
   0x3EC38679u, // CLOTHING_ITEM_SATCHEL_PZ_000
+0x113FD533u, // RDO Money Bag
+0x63588FB6u, // RDO Heist Duffle Satchel
+0xDC99106Du, // Legend of the East Satchel
+0x8A42C19Eu, // RDO Collector Satchel
 };
 static const char *const OF_SATCHELS_N[] = {
   "Satchels 000 (7AF05834)",
@@ -2450,6 +2480,10 @@ static const char *const OF_SATCHELS_N[] = {
   "Satchel 008 1",
   "Satchel 009 1",
   "Satchel Pz 000",
+"RDO Money Bag (Heist)",
+"RDO Canvas Heist Bag",
+"Legend of the East Satchel",
+"RDO Collector Satchel",
 };
 
 static const uint32_t OF_BOOT_ACCESSORIES[] = {
