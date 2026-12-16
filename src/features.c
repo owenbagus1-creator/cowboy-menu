@@ -442,4 +442,448 @@ void features_apply_all(uint64_t base) {
     if (!entity_exists(base, protectedHorse))
       protectedHorse = (int)nat_call(base, OFF__GET_SADDLE_HORSE_FOR_PLAYER, (uint64_t[]){(uint32_t)player}, 1);
   }
-  apply_ped_protection(base, &
+    apply_ped_protection(base, &s_horse_protection, protectedHorse,
+                       g_feat.horse_god, g_feat.horse_unlimited_stamina);
+
+  if (mount) {
+    if (g_feat.horse_invisible)       nat_call(base, OFF_SET_ENTITY_ALPHA, (uint64_t[]){(uint32_t)mount, 0, 0}, 3);
+    else if (prev.horse_invisible)    nat_call(base, OFF_RESET_ENTITY_ALPHA, (uint64_t[]){(uint32_t)mount}, 1);
+
+    if (g_feat.horse_super_run &&
+        !(int)nat_call(base, OFF_IS_PED_RAGDOLL, (uint64_t[]){(uint32_t)mount}, 1) &&
+        ((int)nat_call(base, OFF_IS_PED_RUNNING,   (uint64_t[]){(uint32_t)mount}, 1) ||
+         (int)nat_call(base, OFF_IS_PED_SPRINTING, (uint64_t[]){(uint32_t)mount}, 1)))
+      nat_call(base, OFF_APPLY_FORCE_TO_ENTITY,
+        (uint64_t[]){(uint32_t)mount, 1, fu(0.0f), fu(20.0f), fu(0.0f), fu(0.0f), fu(0.0f), fu(0.0f),
+                     1, 1, 1, 1, 0, 1}, 14);
+  }
+
+  if (g_feat.freeze_time && !prev.freeze_time) nat_call(base, OFF_PAUSE_CLOCK, (uint64_t[]){1, 0}, 2);
+  else if (!g_feat.freeze_time && prev.freeze_time) nat_call(base, OFF_PAUSE_CLOCK, (uint64_t[]){0, 0}, 2);
+
+  prev = g_feat;
+}
+
+static void give_one_weapon(int ped, uint32_t w, int ammo, int inHand) {
+  nat_call(g_base, OFF_GIVE_WEAPON_TO_PED,
+    (uint64_t[]){(uint32_t)ped, w, (uint32_t)ammo, inHand ? 1u : 0u, inHand ? 0u : 1u,
+                 0, 0, fu(0.5f), fu(1.0f), ADD_REASON_DEFAULT, 1, fu(0.0f), 0}, 13);
+  nat_call(g_base, OFF_SET_PED_AMMO, (uint64_t[]){(uint32_t)ped, w, (uint32_t)ammo}, 3);
+}
+
+static void give_all_weapons(void) {
+  int ped = cur_ped(); if (!ped) return;
+  for (unsigned i = 0; i < NWEAPONS; i++)
+    give_one_weapon(ped, WEAPONS[i], 500, 0);
+  ui_notify("all weapons given");
+}
+
+static const uint32_t UC_CATTLEMAN[]   = { 0xDC341AAFu, 0x7FD24272u, 0x1B0D8E5Bu };
+static const uint32_t UC_SCHOFIELD[]   = { 0xE4297827u, 0x3DC5FDB4u, 0x1AC7DA45u };
+static const uint32_t UC_DBLACTION[]   = { 0xF3F3B915u, 0x12CCC827u, 0x07B98DFAu };
+static const uint32_t UC_LEMAT[]       = { 0xDAF3F542u, 0xFFC04F8Cu, 0x1D3BC7CBu };
+static const uint32_t UC_VOLCANIC[]    = { 0x060E9CC0u, 0x50751553u, 0x9F63E06Fu };
+static const uint32_t UC_SEMIPISTOL[]  = { 0x1C1B73B5u, 0xAED91016u, 0x4996CF3Bu, 0x450D34A6u };
+static const uint32_t UC_MAUSER[]      = { 0x23EEE15Du, 0xD530C2F5u, 0x1A81703Bu, 0xB668EC21u };
+static const uint32_t UC_M1899[]       = { 0x6320A202u, 0xED5F4FD1u, 0x6E10FF97u, 0x1238DDA2u };
+static const uint32_t UC_CARBINE[]     = { 0x8E4EEB68u, 0xBE847594u, 0x841D047Eu, 0xF0155D7Bu };
+static const uint32_t UC_WINCHESTER[]  = { 0xC0039CB3u, 0x70E491BEu };
+static const uint32_t UC_HENRY[]       = { 0x70659657u, 0xBA8F2CB4u };
+static const uint32_t UC_EVANS[]       = { 0x992E47B8u, 0x19B9F165u };
+static const uint32_t UC_SPRINGFIELD[] = { 0x65768D87u, 0x97DB6895u, 0x920B56D7u };
+static const uint32_t UC_BOLTACTION[]  = { 0x4E58B5E0u, 0x4E2B941Cu, 0x920B56D7u };
+static const uint32_t UC_VARMINT[]     = { 0xFCEE9E62u, 0x6F011007u, 0xB2B1CA8Du };
+static const uint32_t UC_ROLLINGBLOCK[]= { 0x8D6E0798u, 0xDEE616DBu, 0x920B56D7u };
+static const uint32_t UC_CARCANO[]     = { 0x570DC440u, 0xEE3095C6u, 0x82A9B7B5u };
+static const uint32_t UC_SG_PUMP[]     = { 0xE8218EBCu, 0x16269609u, 0xADA238F1u, 0xF98B3538u };
+static const uint32_t UC_SG_DOUBLE[]   = { 0xA1371765u, 0xA2909F48u, 0x575F58BEu, 0x2D6A1AFCu };
+static const uint32_t UC_SG_SAWED[]    = { 0xF9AAA5A2u, 0xD2F83D2Du, 0xC69F8FC9u };
+static const uint32_t UC_SG_REPEAT[]   = { 0x59D6C67Fu, 0x95688A19u, 0xE963C18Fu };
+static const uint32_t UC_SG_SEMI[]     = { 0x79B1589Cu, 0xB57E782Du, 0x099EE88Fu };
+
+typedef struct { uint32_t weapon; const uint32_t *comps; unsigned n; } WeaponUpgrade;
+#define UG(w, arr) { (w), (arr), (unsigned)(sizeof(arr) / sizeof((arr)[0])) }
+static const WeaponUpgrade WEAPON_UPGRADES[] = {
+  UG(0x169F59F7u, UC_CATTLEMAN),   UG(0x7BBD1FF6u, UC_SCHOFIELD),
+  UG(0x0797FBF5u, UC_DBLACTION),   UG(0x5B2D26B5u, UC_LEMAT),
+  UG(0x020D13FFu, UC_VOLCANIC),    UG(0x657065D6u, UC_SEMIPISTOL),
+  UG(0x8580C63Eu, UC_MAUSER),      UG(0x5B78B8DDu, UC_M1899),
+  UG(0xF5175BA1u, UC_CARBINE),     UG(0xA84762ECu, UC_WINCHESTER),
+  UG(0x95B24592u, UC_HENRY),       UG(0x7194721Eu, UC_EVANS),
+  UG(0x63F46DE6u, UC_SPRINGFIELD), UG(0x772C8DD6u, UC_BOLTACTION),
+  UG(0xDDF7BC1Eu, UC_VARMINT),     UG(0xE1D2B317u, UC_ROLLINGBLOCK),
+  UG(0x53944780u, UC_CARCANO),     UG(0x31B7B9FEu, UC_SG_PUMP),
+  UG(0x6DFA071Bu, UC_SG_DOUBLE),   UG(0x1765A8F8u, UC_SG_SAWED),
+  UG(0x63CA782Au, UC_SG_REPEAT),   UG(0x6D9BB970u, UC_SG_SEMI),
+};
+#define NUPGRADES (sizeof(WEAPON_UPGRADES) / sizeof(WEAPON_UPGRADES[0]))
+
+static void max_upgrade_all_weapons(void) {
+  int ped = cur_ped(); if (!ped) return;
+  for (unsigned i = 0; i < NUPGRADES; i++) {
+    const WeaponUpgrade *u = &WEAPON_UPGRADES[i];
+    give_one_weapon(ped, u->weapon, 500, 0);
+    for (unsigned j = 0; j < u->n; j++)
+      nat_call(g_base, OFF__GIVE_WEAPON_COMPONENT_TO_ENTITY,
+               (uint64_t[]){(uint32_t)ped, u->comps[j], u->weapon, 1}, 4);
+  }
+  ui_notify("all weapons maxed");
+}
+
+static void give_all_ammo(void) {
+  int ped = cur_ped(); if (!ped) return;
+  for (unsigned i = 0; i < NWEAPONS; i++) {
+    uint32_t w = WEAPONS[i];
+    give_one_weapon(ped, w, 500, 0);
+    nat_call(g_base, OFF__ENABLE_ALL_SPECIAL_AMMO_FOR_PED, (uint64_t[]){(uint32_t)ped, w}, 2);
+    uint32_t at = (uint32_t)nat_call(g_base, OFF_GET_PED_AMMO_TYPE_FROM_WEAPON, (uint64_t[]){(uint32_t)ped, w}, 2);
+    if (at) nat_call(g_base, OFF_SET_PED_AMMO_BY_TYPE, (uint64_t[]){(uint32_t)ped, at, 500}, 3);
+    nat_call(g_base, OFF_SET_PED_AMMO, (uint64_t[]){(uint32_t)ped, w, 500}, 3);
+  }
+  ui_notify("ammo refilled");
+}
+
+static void give_all_weapons_to_horse(void) {
+  int ped = cur_ped(); if (!ped) return;
+  if (!(int)nat_call(g_base, OFF_IS_PED_ON_MOUNT, (uint64_t[]){(uint32_t)ped}, 1)) { ui_notify("mount a horse first"); return; }
+  int mount = (int)nat_call(g_base, OFF_GET_MOUNT, (uint64_t[]){(uint32_t)ped}, 1);
+  if (!mount) { ui_notify("mount a horse first"); return; }
+  for (unsigned i = 0; i < NWEAPONS; i++) give_one_weapon(ped, WEAPONS[i], 500, 0);
+  nat_call(g_base, OFF__DELETE_WEAPON_OBJECTS_ON_HORSE, (uint64_t[]){(uint32_t)mount}, 1);
+  for (unsigned i = 0; i < NLONGARMS; i++)
+    nat_call(g_base, OFF__ATTACH_WEAPON_TO_HORSE_HOLSTER, (uint64_t[]){(uint32_t)mount, LONGARMS[i], (uint32_t)ped}, 3);
+  ui_notify("weapons on the horse");
+}
+
+static void equip_semi_auto(void) {
+  int ped = cur_ped(); if (!ped) return;
+  give_one_weapon(ped, SEMIAUTO[0], 500, 1);
+  for (unsigned i = 1; i < NSEMIAUTO; i++) give_one_weapon(ped, SEMIAUTO[i], 500, 0);
+  nat_call(g_base, OFF_SET_CURRENT_PED_WEAPON, (uint64_t[]){(uint32_t)ped, SEMIAUTO[0], 1, 0, 0, 0}, 6);
+}
+
+static void equip_best_weapons(void) {
+  int ped = cur_ped(); if (!ped) return;
+  int best = (int)nat_call(g_base, OFF_GET_BEST_PED_WEAPON, (uint64_t[]){(uint32_t)ped, 0, 0}, 3);
+  if (best) nat_call(g_base, OFF_SET_CURRENT_PED_WEAPON, (uint64_t[]){(uint32_t)ped, (uint32_t)best, 1, 0, 0, 0}, 6);
+}
+
+static void dual_wield_enable(void)  { int ped = cur_ped(); if (ped) nat_call(g_base, OFF__SET_ALLOW_DUAL_WIELD, (uint64_t[]){(uint32_t)ped, 1}, 2); }
+static void dual_wield_disable(void) { int ped = cur_ped(); if (ped) nat_call(g_base, OFF__SET_ALLOW_DUAL_WIELD, (uint64_t[]){(uint32_t)ped, 0}, 2); }
+static void take_all_weapons(void)   { int ped = cur_ped(); if (ped) nat_call(g_base, OFF_REMOVE_ALL_PED_WEAPONS, (uint64_t[]){(uint32_t)ped, 1, 1}, 3); }
+
+static void clean_player(void) {
+  int ped = cur_ped(); if (!ped) return;
+  nat_call(g_base, OFF_CLEAR_PED_ENV_DIRT, (uint64_t[]){(uint32_t)ped}, 1);
+  nat_call(g_base, OFF_CLEAR_PED_DAMAGE_DECAL_BY_ZONE,
+           (uint64_t[]){(uint32_t)ped, 10, (uint64_t)(uintptr_t)"ALL"}, 3);
+  nat_call(g_base, OFF_CLEAR_PED_BLOOD_DAMAGE, (uint64_t[]){(uint32_t)ped}, 1);
+  nat_call(g_base, OFF__CLEAR_PED_BLOOD_DAMAGE_FACIAL, (uint64_t[]){(uint32_t)ped, 0}, 2);
+  for (uint32_t z = 0; z < 10; z++)
+    nat_call(g_base, OFF_CLEAR_PED_BLOOD_DAMAGE_BY_ZONE, (uint64_t[]){(uint32_t)ped, z}, 2);
+  nat_call(g_base, OFF_CLEAR_PED_WETNESS, (uint64_t[]){(uint32_t)ped}, 1);
+  nat_call(g_base, OFF__SET_PED_DIRT_CLEANED, (uint64_t[]){(uint32_t)ped, fu(0.0f), (uint64_t)-1, 1, 1}, 5);
+  nat_call(g_base, OFF__SET_PED_DAMAGE_CLEANLINESS, (uint64_t[]){(uint32_t)ped, 2}, 2);
+  ui_notify("player cleaned");
+}
+static void outfit_page(void) {
+  ui_title("Outfits");
+  ui_action("The Wittemore (High Honor)", equip_wittemore_blue);
+  ui_action("The Wittemore (Low Honor)",  equip_wittemore_red);
+  ui_submenu("Custom Clothing", custom_outfit_page);
+  ui_submenu("Beard & Face Hair", beard_page);
+  ui_submenu("Eyewear", eyewear_page);
+}
+
+static int s_custom_idx[NOUTFIT_CATS];
+static int s_beard_idx[NOUTFIT_BEARDS];
+
+static void wear_component(int ped, uint32_t hash, int category) {
+  nat_call(g_base, OFF_REMOVE_SHOP_ITEM_FROM_PED_BY_CATEGORY,
+           (uint64_t[]){(uint32_t)ped, category, 0, 0}, 4);
+  nat_call(g_base, OFF__APPLY_SHOP_ITEM_TO_PED, (uint64_t[]){(uint32_t)ped, hash, 1, 0, 0}, 5);
+  nat_call(g_base, OFF__APPLY_SHOP_ITEM_TO_PED, (uint64_t[]){(uint32_t)ped, hash, 1, 1, 0}, 5);
+}
+
+static void refresh_clothing(int ped) {
+  nat_call(g_base, OFF__UPDATE_PED_VARIATION, (uint64_t[]){(uint32_t)ped, 0, 1, 1, 1, 0}, 6);
+  nat_call(g_base, OFF__SET_ACTIVE_META_PED_COMPONENTS_UPDATED, (uint64_t[]){(uint32_t)ped, 0}, 2);
+}
+
+#define HASH_EYEWEAR 0x05E47CA6u
+#define NEYEWEAR 37
+static const uint32_t OF_EYEWEAR[NEYEWEAR] = {
+  0x111AFF82u, 0x14F06EA7u, 0x1A5EDE5Bu, 0x24FAF393u, 0x271E132Au, 0x2761A139u, 0x36451407u, 0x36749686u, 0x3766BB7Bu, 0x3BA1A0E0u,
+  0x3F5CC37Fu, 0x47AF47ACu, 0x4B6FDBCDu, 0x520C4B95u, 0x58B7F65Du, 0x5C35FD31u, 0x7513919Bu, 0x08953AC8u, 0x09A1DFEEu, 0x9B365DE0u,
+  0xA46C704Cu, 0xA66E9989u, 0xA8282DAEu, 0xB23041AEu, 0xB72097D4u, 0xB7DC3C64u, 0xBB0242B0u, 0xCC38E51Du, 0xCE89884Fu, 0xD36B8424u,
+  0x25C51838u, 0x98574A21u, 0x4F3E8219u, 0x6A2B194Cu, 0x1D8C4E72u, 0x8C3A9105u, 0x3E91F4B2u
+};
+static const char *const OF_EYEWEAR_N[NEYEWEAR] = {
+  "Eyewear 01", "Eyewear 02", "Eyewear 03", "Eyewear 04", "Eyewear 05", "Eyewear 06", "Eyewear 07", "Eyewear 08", "Eyewear 09", "Eyewear 10",
+  "Eyewear 11", "Eyewear 12", "Eyewear 13", "Eyewear 14", "Eyewear 15", "Eyewear 16", "Eyewear 17", "Eyewear 18", "Eyewear 19", "Eyewear 20",
+  "Eyewear 21", "Eyewear 22", "Eyewear 23", "Eyewear 24", "Eyewear 25", "Eyewear 26", "Eyewear 27", "Eyewear 28", "Eyewear 29", "Eyewear 30",
+  "RDO Steel Spectacles", "RDO Balloonist Goggles", "RDO Gallows Eyepatch", "RDO Savatier Monocle", "RDO Tinted Glasses", "RDO Kennewick Glasses", "RDO Hemiston Goggles"
+};
+static int s_eyewear_idx;
+
+static void remove_eyewear(void) {
+  int ped = cur_ped(); if (!ped) return;
+  nat_call(g_base, OFF_REMOVE_SHOP_ITEM_FROM_PED_BY_CATEGORY,
+           (uint64_t[]){(uint32_t)ped, HASH_EYEWEAR, 0, 0}, 4);
+  refresh_clothing(ped);
+  ui_notify("eyewear removed");
+}
+
+static void apply_eyewear(int id) {
+  (void)id;
+  int ped = cur_ped(); if (!ped) return;
+  nat_call(g_base, OFF__REFRESH_META_PED_SHOP_ITEMS, (uint64_t[]){(uint32_t)ped, 1}, 2);
+  nat_call(g_base, OFF_REMOVE_SHOP_ITEM_FROM_PED_BY_CATEGORY,
+           (uint64_t[]){(uint32_t)ped, HASH_EYEWEAR, 0, 0}, 4);
+  nat_call(g_base, OFF__APPLY_SHOP_ITEM_TO_PED,
+           (uint64_t[]){(uint32_t)ped, OF_EYEWEAR[s_eyewear_idx], 1, 1, 0}, 5);
+  refresh_clothing(ped);
+  ui_notify("eyewear applied");
+}
+
+static void eyewear_page(void) {
+  ui_title("Eyewear");
+  ui_scroll_opt_apply("Glasses", &s_eyewear_idx, OF_EYEWEAR_N, NEYEWEAR, apply_eyewear, 0);
+  ui_action("Remove Eyewear", remove_eyewear);
+}
+
+static void apply_custom_category(int id) {
+  if (id < 0 || id >= (int)NOUTFIT_CATS) return;
+  int ped = cur_ped(); if (!ped) return;
+  const OutfitCategory *c = &OUTFIT_CATS[id];
+  if (c->n <= 0) return;
+  nat_call(g_base, OFF__REFRESH_META_PED_SHOP_ITEMS, (uint64_t[]){(uint32_t)ped, 1}, 2);
+  wear_component(ped, c->hash[s_custom_idx[id]], c->category);
+  refresh_clothing(ped);
+  ui_notify("clothing applied");
+}
+
+static void apply_beard_category(int id) {
+  if (id < 0 || id >= (int)NOUTFIT_BEARDS) return;
+  int ped = cur_ped(); if (!ped) return;
+  const OutfitCategory *c = &OUTFIT_BEARDS[id];
+  if (c->n <= 0) return;
+  nat_call(g_base, OFF__REFRESH_META_PED_SHOP_ITEMS, (uint64_t[]){(uint32_t)ped, 1}, 2);
+  wear_component(ped, c->hash[s_beard_idx[id]], c->category);
+  refresh_clothing(ped);
+  ui_notify("facial hair applied");
+}
+
+static void apply_custom_outfit(void) {
+  int ped = cur_ped(); if (!ped) return;
+  nat_call(g_base, OFF__REFRESH_META_PED_SHOP_ITEMS, (uint64_t[]){(uint32_t)ped, 1}, 2);
+  for (unsigned i = 0; i < NOUTFIT_CATS; i++) {
+    const OutfitCategory *c = &OUTFIT_CATS[i];
+    if (c->n > 0) wear_component(ped, c->hash[s_custom_idx[i]], c->category);
+  }
+  nat_call(g_base, OFF__UPDATE_PED_VARIATION, (uint64_t[]){(uint32_t)ped, 0, 1, 1, 1, 0}, 6);
+  nat_call(g_base, OFF__SET_ACTIVE_META_PED_COMPONENTS_UPDATED, (uint64_t[]){(uint32_t)ped, 0}, 2);
+  ui_notify("custom clothing applied");
+}
+
+static void custom_outfit_page(void) {
+  ui_title("Custom Clothing");
+  for (unsigned i = 0; i < NOUTFIT_CATS; i++) {
+    const OutfitCategory *c = &OUTFIT_CATS[i];
+    ui_scroll_opt_apply(c->label, &s_custom_idx[i], c->names, c->n,
+                        apply_custom_category, (int)i);
+  }
+  ui_action("Apply All Clothing", apply_custom_outfit);
+}
+
+static void apply_beards(void) {
+  int ped = cur_ped(); if (!ped) return;
+  nat_call(g_base, OFF__REFRESH_META_PED_SHOP_ITEMS, (uint64_t[]){(uint32_t)ped, 1}, 2);
+  for (unsigned i = 0; i < NOUTFIT_BEARDS; i++) {
+    const OutfitCategory *c = &OUTFIT_BEARDS[i];
+    if (c->n > 0) wear_component(ped, c->hash[s_beard_idx[i]], c->category);
+  }
+  nat_call(g_base, OFF__UPDATE_PED_VARIATION, (uint64_t[]){(uint32_t)ped, 0, 1, 1, 1, 0}, 6);
+  nat_call(g_base, OFF__SET_ACTIVE_META_PED_COMPONENTS_UPDATED, (uint64_t[]){(uint32_t)ped, 0}, 2);
+  ui_notify("facial hair applied");
+}
+
+static void clean_shave(void) {
+  int ped = cur_ped(); if (!ped) return;
+  for (unsigned i = 0; i < NOUTFIT_BEARDS; i++)
+    nat_call(g_base, OFF_REMOVE_SHOP_ITEM_FROM_PED_BY_CATEGORY,
+             (uint64_t[]){(uint32_t)ped, OUTFIT_BEARDS[i].category, 0, 0}, 4);
+  nat_call(g_base, OFF__UPDATE_PED_VARIATION, (uint64_t[]){(uint32_t)ped, 0, 1, 1, 1, 0}, 6);
+  ui_notify("clean shave");
+}
+
+static void beard_page(void) {
+  ui_title("Beard & Face Hair");
+  for (unsigned i = 0; i < NOUTFIT_BEARDS; i++) {
+    const OutfitCategory *c = &OUTFIT_BEARDS[i];
+    ui_scroll_opt_apply(c->label, &s_beard_idx[i], c->names, c->n,
+                        apply_beard_category, (int)i);
+  }
+  ui_action("Apply All Facial Hair", apply_beards);
+  ui_action("Clean Shave", clean_shave);
+}
+
+static void equip_wittemore(const uint32_t *comps) {
+  int ped = cur_ped(); if (!ped) return;
+  nat_call(g_base, OFF__REFRESH_META_PED_SHOP_ITEMS, (uint64_t[]){(uint32_t)ped, 1}, 2);
+  for (unsigned i = 0; i < sizeof(OF_SUSPENDERS) / sizeof(OF_SUSPENDERS[0]); i++)
+    nat_call(g_base, OFF__REMOVE_SHOP_ITEM_FROM_PED,
+             (uint64_t[]){(uint32_t)ped, OF_SUSPENDERS[i], 0, 0}, 4);
+  nat_call(g_base, OFF_REMOVE_SHOP_ITEM_FROM_PED_BY_CATEGORY,
+           (uint64_t[]){(uint32_t)ped, HASH_SUSPENDERS, 0, 0}, 4);
+  nat_call(g_base, OFF__UPDATE_PED_VARIATION, (uint64_t[]){(uint32_t)ped, 0, 1, 1, 1, 0}, 6);
+  for (unsigned i = 0; i < NWITTEMORE; i++)
+    nat_call(g_base, OFF__APPLY_SHOP_ITEM_TO_PED, (uint64_t[]){(uint32_t)ped, comps[i], 1, 0, 0}, 5);
+  nat_call(g_base, OFF__UPDATE_PED_VARIATION, (uint64_t[]){(uint32_t)ped, 0, 1, 1, 1, 0}, 6);
+  nat_call(g_base, OFF__SET_ACTIVE_META_PED_COMPONENTS_UPDATED, (uint64_t[]){(uint32_t)ped, 0}, 2);
+  ui_notify("wittemore equipped");
+}
+static void equip_wittemore_blue(void) { equip_wittemore(WITTEMORE_BLUE); }
+static void equip_wittemore_red(void)  { equip_wittemore(WITTEMORE_RED); }
+
+static void self_kill(void) {
+  int player = cur_player();
+  int ped = cur_ped(); if (!ped) return;
+  g_feat.god = 0;
+  apply_player_protection(g_base, player, ped);
+  nat_call(g_base, OFF_APPLY_DAMAGE_TO_PED, (uint64_t[]){(uint32_t)ped, 10000, 1, 0, (uint32_t)ped}, 5);
+  nat_call(g_base, OFF_SET_ENTITY_HEALTH, (uint64_t[]){(uint32_t)ped, 0, 0}, 3);
+}
+
+static void bonding_max(void) {
+  int ped = cur_ped(); if (!ped) return;
+  int mount = 0;
+  if ((int)nat_call(g_base, OFF_IS_PED_ON_MOUNT, (uint64_t[]){(uint32_t)ped}, 1))
+    mount = (int)nat_call(g_base, OFF_GET_MOUNT, (uint64_t[]){(uint32_t)ped}, 1);
+  if (!mount) mount = (int)nat_call(g_base, OFF__GET_SADDLE_HORSE_FOR_PLAYER, (uint64_t[]){(uint32_t)cur_player()}, 1);
+  if (!mount) { ui_notify("no horse found"); return; }
+  nat_call(g_base, OFF_SET_ATTRIBUTE_BASE_RANK, (uint64_t[]){(uint32_t)mount, 7, 4}, 3);
+  nat_call(g_base, OFF__SET_MOUNT_BONDING_LEVEL, (uint64_t[]){(uint32_t)mount, 4}, 2);
+  ui_notify("bond maxed");
+}
+
+static void horse_shop(void) {
+  int ped = cur_ped(); if (!ped) return;
+  int mount = 0;
+  if ((int)nat_call(g_base, OFF_IS_PED_ON_MOUNT, (uint64_t[]){(uint32_t)ped}, 1))
+    mount = (int)nat_call(g_base, OFF_GET_MOUNT, (uint64_t[]){(uint32_t)ped}, 1);
+  if (!mount) mount = (int)nat_call(g_base, OFF__GET_SADDLE_HORSE_FOR_PLAYER, (uint64_t[]){(uint32_t)cur_player()}, 1);
+  if (!mount) { ui_notify("no horse found"); return; }
+  nat_call(g_base, OFF__REFRESH_META_PED_SHOP_ITEMS, (uint64_t[]){(uint32_t)mount, 0}, 2);
+  for (unsigned i = 0; i < NTACK; i++) {
+    nat_call(g_base, OFF__APPLY_SHOP_ITEM_TO_PED, (uint64_t[]){(uint32_t)mount, TACK[i], 0, 0, 0}, 5);
+    nat_call(g_base, OFF__APPLY_SHOP_ITEM_TO_PED, (uint64_t[]){(uint32_t)mount, TACK[i], 0, 1, 0}, 5);
+  }
+  nat_call(g_base, OFF__UPDATE_PED_VARIATION, (uint64_t[]){(uint32_t)mount, 0, 1, 1, 1, 0}, 6);
+  nat_call(g_base, OFF__SET_ACTIVE_META_PED_COMPONENTS_UPDATED, (uint64_t[]){(uint32_t)mount, 0}, 2);
+  ui_notify("tack applied");
+}
+
+static void money_page(void) {
+  ui_title("Money");
+  ui_scroll_opt("Amount", &s_money_idx, MONEY_LABELS, (int)NMONEY);
+  ui_action("Add Money", money_add);
+  ui_action("Remove Money", money_remove);
+}
+static void money_add(void) {
+  int cents = MONEY_AMOUNTS[s_money_idx] * 100;
+  nat_call(g_base, OFF__MONEY_INCREMENT_CASH_BALANCE, (uint64_t[]){(uint32_t)cents, ADD_REASON_DEFAULT}, 2);
+  ui_notify("money added");
+}
+static void money_remove(void) {
+  int cents = MONEY_AMOUNTS[s_money_idx] * 100;
+  int bal = (int)nat_call(g_base, OFF__MONEY_GET_CASH_BALANCE, 0, 0);
+  if (cents > bal) cents = bal;
+  if (cents > 0) nat_call(g_base, OFF__MONEY_DECREMENT_CASH_BALANCE, (uint64_t[]){(uint32_t)cents}, 1);
+  ui_notify("money removed");
+}
+
+static void worldtime_page(void) {
+  ui_title("Weather & Time");
+  ui_scroll_opt("Weather", &s_weather_idx, WEATHER_NAMES, (int)NWEATHER);
+  ui_action("Apply Weather", apply_weather);
+  ui_scroll_int("Hour", &s_hour, 0, 23, 1);
+  ui_scroll_int("Minute", &s_minute, 0, 59, 1);
+  ui_action("Apply Time", apply_time);
+  ui_toggle("Freeze Time", &g_feat.freeze_time);
+}
+static void apply_weather(void) {
+  uint32_t w = WEATHER_HASHES[s_weather_idx];
+  nat_call(g_base, OFF_SET_CURR_WEATHER_STATE, (uint64_t[]){w, w, fu(0.0f), 1}, 4);
+  nat_call(g_base, OFF_SET_WEATHER_TYPE, (uint64_t[]){w, 1, 1, 1, fu(0.0f), 0}, 6);
+  ui_notify("weather set");
+}
+static void apply_time(void) {
+  nat_call(g_base, OFF_SET_CLOCK_TIME, (uint64_t[]){(uint32_t)s_hour, (uint32_t)s_minute, 0}, 3);
+  ui_notify("time set");
+}
+
+static int *global_slot(int index) {
+  uint32_t block = (uint32_t)index >> GLOBAL_BLOCK_SHIFT;
+  const volatile uint8_t *loaded = (const volatile uint8_t *)(uintptr_t)(g_base + OFF_GLOBAL_BLOCK_LOADED);
+  const volatile uint64_t *table = (const volatile uint64_t *)(uintptr_t)(g_base + OFF_GLOBAL_BLOCK_TABLE);
+  uint64_t data;
+  if (!g_base || block >= GLOBAL_BLOCK_COUNT || !loaded[block]) return 0;
+  data = table[block];
+  if (!data) return 0;
+  return (int *)(uintptr_t)(data + (uint32_t)(index & GLOBAL_BLOCK_MASK) * 8);
+}
+
+static int s_honor_value, s_honor_ready;
+static char s_honor_msg[48], s_honor_label[64];
+
+static int honor_limit(void) {
+  volatile int *unlock = global_slot(GLOBAL_HONOR_UNLOCK_INDEX);
+  if (!unlock) return HONOR_NARROW_LIMIT;
+  return (*unlock & (1 << HONOR_WIDE_RANGE_BIT)) ? HONOR_WIDE_LIMIT : HONOR_NARROW_LIMIT;
+}
+
+static int honor_get(void) {
+  volatile int *slot = global_slot(GLOBAL_HONOR_INDEX);
+  return slot ? *slot : 0;
+}
+
+static void honor_stat(int value) {
+  uint64_t stat_id[2] = { STAT_HASH_HONOR_CURRENT, 0 };
+  uint64_t a[3] = { (uint64_t)(uintptr_t)stat_id, (uint64_t)(uint32_t)value, 1 };
+  nat_call(g_base, OFF_STAT_ID_SET_INT, a, 3);
+}
+
+static void honor_write(int value) {
+  int limit = honor_limit();
+  volatile int *slot = global_slot(GLOBAL_HONOR_INDEX);
+  if (value > limit) value = limit;
+  if (value < -limit) value = -limit;
+  if (!slot) { ui_notify("honor: save not loaded"); return; }
+  *slot = value;
+  honor_stat(value);
+  s_honor_value = value;
+  s_honor_ready = 1;
+  snprintf(s_honor_msg, sizeof s_honor_msg, "honor set to %d", value);
+  ui_notify(s_honor_msg);
+}
+
+static void honor_apply(void) { honor_write(s_honor_value); }
+static void honor_max(void)   { honor_write(honor_limit()); }
+static void honor_min(void)   { honor_write(-honor_limit()); }
+static void honor_zero(void)  { honor_write(0); }
+
+static void honor_page(void) {
+  ui_title("Honor");
+  if (!s_honor_ready && global_slot(GLOBAL_HONOR_INDEX)) {
+    s_honor_value = honor_get();
+    s_honor_ready = 1;
+  }
+  int limit = honor_limit();
+  snprintf(s_honor_label, sizeof s_honor_label, "Honor (now %d)", honor_get());
+  ui_scroll_int(s_honor_label, &s_honor_value, -limit, limit, 5);
+  ui_action("Apply Honor", honor_apply);
+  ui_action("Honor Max", honor_max);
+  ui_action("Honor Min", honor_min);
+  ui_action("Honor 0", honor_zero);
+}
